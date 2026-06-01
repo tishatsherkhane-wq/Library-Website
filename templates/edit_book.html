@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Borrowed Books — Library Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" id="flashContainer">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+      {% if cat == 'success' %}✓{% elif cat == 'info' %}ℹ{% else %}⚠{% endif %} {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Library Management</h1>
+    <span>Admin Panel</span>
+  </div>
+  <nav>
+    <div class="nav-section">Navigation</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link"><span class="icon">⊞</span> Dashboard</a>
+    <a href="{{ url_for('books') }}" class="nav-link"><span class="icon">📖</span> Books</a>
+    <a href="{{ url_for('students') }}" class="nav-link"><span class="icon">👤</span> Students</a>
+    <div class="nav-section" style="margin-top:12px">Transactions</div>
+    <a href="{{ url_for('borrow') }}" class="nav-link"><span class="icon">↗</span> Issue Book</a>
+    <a href="{{ url_for('borrowed_books') }}" class="nav-link {% if filter_type == 'all' %}active{% endif %}">
+      <span class="icon">📋</span> Borrowed Books
+    </a>
+    <a href="{{ url_for('borrowed_books') }}?filter=overdue"
+       class="nav-link {% if filter_type == 'overdue' %}active{% endif %}">
+      <span class="icon">⏰</span> Overdue
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}"><span>⎋</span> Sign Out</a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div>
+      <h2>Borrowed Books</h2>
+      <p>Track all issued books, returns, and overdue records</p>
+    </div>
+    <a href="{{ url_for('borrow') }}" class="btn btn-primary">+ Issue Book</a>
+  </div>
+
+  <!-- FILTER TABS -->
+  <div style="margin-bottom:22px;">
+    <div class="filter-tabs" style="display:inline-flex;">
+      <a href="{{ url_for('borrowed_books') }}?filter=all"
+         class="filter-tab {% if filter_type == 'all' %}active{% endif %}">All</a>
+      <a href="{{ url_for('borrowed_books') }}?filter=active"
+         class="filter-tab {% if filter_type == 'active' %}active{% endif %}">Active</a>
+      <a href="{{ url_for('borrowed_books') }}?filter=overdue"
+         class="filter-tab {% if filter_type == 'overdue' %}active{% endif %}">⏰ Overdue</a>
+      <a href="{{ url_for('borrowed_books') }}?filter=returned"
+         class="filter-tab {% if filter_type == 'returned' %}active{% endif %}">Returned</a>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    {% if records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Book</th>
+            <th>Student</th>
+            <th>Department</th>
+            <th>Issued On</th>
+            <th>Due Date</th>
+            <th>Returned On</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr {% if r.status == 'Borrowed' and r.days_overdue and r.days_overdue > 0 %}
+              class="overdue-row"{% endif %}>
+            <td class="muted">{{ r.id }}</td>
+            <td><strong>{{ r.book_name }}</strong>
+              <div class="muted" style="font-size:0.78rem;">{{ r.author }}</div>
+            </td>
+            <td>{{ r.student_name }}</td>
+            <td class="muted">{{ r.department }}</td>
+            <td class="muted">{{ r.borrow_date }}</td>
+            <td>
+              <span style="color:{% if r.status == 'Borrowed' and r.days_overdue and r.days_overdue > 0 %}
+                var(--red){% else %}var(--text-muted){% endif %}">
+                {{ r.due_date }}
+              </span>
+            </td>
+            <td class="muted">{{ r.return_date or '—' }}</td>
+            <td>
+              {% if r.status == 'Returned' %}
+                <span class="badge badge-green">✓ Returned</span>
+              {% elif r.days_overdue and r.days_overdue > 0 %}
+                <span class="badge badge-red">⏰ {{ r.days_overdue }}d late</span>
+              {% else %}
+                <span class="badge badge-gold">Active</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.status == 'Borrowed' %}
+              <form method="POST" action="{{ url_for('return_book', borrow_id=r.id) }}"
+                    onsubmit="return confirm('Mark this book as returned?')"
+                    style="display:inline">
+                <button type="submit" class="btn btn-success btn-sm">Return</button>
+              </form>
+              {% else %}
+                <span class="muted" style="font-size:0.8rem;">Done</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <p>No records found for this filter.</p>
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+<script>
+  setTimeout(() => {
+    const fc = document.getElementById('flashContainer');
+    if (fc) { fc.style.opacity='0'; fc.style.transition='opacity 0.5s'; setTimeout(()=>fc.remove(),500); }
+  }, 3000);
+</script>
+</body>
+</html>

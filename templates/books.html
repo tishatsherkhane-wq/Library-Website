@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Books — Library Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" id="flashContainer">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+      {% if cat == 'success' %}✓{% elif cat == 'info' %}ℹ{% else %}⚠{% endif %} {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Library Management</h1>
+    <span>Admin Panel</span>
+  </div>
+  <nav>
+    <div class="nav-section">Navigation</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link"><span class="icon">⊞</span> Dashboard</a>
+    <a href="{{ url_for('books') }}" class="nav-link active"><span class="icon">📖</span> Books</a>
+    <a href="{{ url_for('students') }}" class="nav-link"><span class="icon">👤</span> Students</a>
+    <div class="nav-section" style="margin-top:12px">Transactions</div>
+    <a href="{{ url_for('borrow') }}" class="nav-link"><span class="icon">↗</span> Issue Book</a>
+    <a href="{{ url_for('borrowed_books') }}" class="nav-link"><span class="icon">📋</span> Borrowed Books</a>
+    <a href="{{ url_for('borrowed_books') }}?filter=overdue" class="nav-link"><span class="icon">⏰</span> Overdue</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}"><span>⎋</span> Sign Out</a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div>
+      <h2>Books</h2>
+      <p>Manage your library collection — {{ books|length }} book{{ 's' if books|length != 1 }}
+        {% if query %}matching <em>"{{ query }}"</em>{% endif %}</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('addBookModal')">+ Add Book</button>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="card" style="padding:16px 24px;">
+    <form method="GET" action="{{ url_for('books') }}" style="display:flex;gap:12px;align-items:center;">
+      <div class="search-bar" style="max-width:100%;flex:1">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by title, author, or category…"/>
+        <button type="submit">Search</button>
+      </div>
+      {% if query %}
+      <a href="{{ url_for('books') }}" class="btn btn-ghost btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">All Books</div>
+    </div>
+    {% if books %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Category</th>
+            <th>Qty</th>
+            <th>Available</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in books %}
+          <tr>
+            <td class="muted">{{ b.id }}</td>
+            <td><strong>{{ b.book_name }}</strong></td>
+            <td class="muted">{{ b.author }}</td>
+            <td>
+              <span class="badge badge-gold">{{ b.category }}</span>
+            </td>
+            <td class="muted">{{ b.quantity }}</td>
+            <td>
+              <span style="font-weight:700;color:{% if b.available == 0 %}var(--red){% else %}var(--green){% endif %}">
+                {{ b.available }}
+              </span>
+            </td>
+            <td>
+              {% if b.status == 'Available' %}
+                <span class="badge badge-green">● Available</span>
+              {% else %}
+                <span class="badge badge-red">● Unavailable</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('delete_book', book_id=b.id) }}"
+                    onsubmit="return confirm('Remove this book?')" style="display:inline">
+                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <p>No books found{% if query %} for "{{ query }}"{% endif %}.</p>
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+<!-- ADD BOOK MODAL -->
+<div class="modal-overlay" id="addBookModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Book</span>
+      <button class="modal-close" onclick="closeModal('addBookModal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_book') }}">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:span 2">
+          <label>Book Title *</label>
+          <input class="form-control" type="text" name="book_name" placeholder="Enter book title" required/>
+        </div>
+        <div class="form-group">
+          <label>Author</label>
+          <input class="form-control" type="text" name="author" placeholder="Author name"/>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <input class="form-control" type="text" name="category" placeholder="e.g. Fiction, Technology"/>
+        </div>
+        <div class="form-group">
+          <label>Quantity</label>
+          <input class="form-control" type="number" name="quantity" value="1" min="1" required/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('addBookModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(m =>
+    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); })
+  );
+  setTimeout(() => {
+    const fc = document.getElementById('flashContainer');
+    if (fc) { fc.style.opacity='0'; fc.style.transition='opacity 0.5s'; setTimeout(()=>fc.remove(),500); }
+  }, 3000);
+</script>
+</body>
+</html>

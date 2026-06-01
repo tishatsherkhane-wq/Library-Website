@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Issue Book — Library Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" id="flashContainer">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+      {% if cat == 'success' %}✓{% elif cat == 'info' %}ℹ{% else %}⚠{% endif %} {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Library Management</h1>
+    <span>Admin Panel</span>
+  </div>
+  <nav>
+    <div class="nav-section">Navigation</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link"><span class="icon">⊞</span> Dashboard</a>
+    <a href="{{ url_for('books') }}" class="nav-link"><span class="icon">📖</span> Books</a>
+    <a href="{{ url_for('students') }}" class="nav-link"><span class="icon">👤</span> Students</a>
+    <div class="nav-section" style="margin-top:12px">Transactions</div>
+    <a href="{{ url_for('borrow') }}" class="nav-link active"><span class="icon">↗</span> Issue Book</a>
+    <a href="{{ url_for('borrowed_books') }}" class="nav-link"><span class="icon">📋</span> Borrowed Books</a>
+    <a href="{{ url_for('borrowed_books') }}?filter=overdue" class="nav-link"><span class="icon">⏰</span> Overdue</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}"><span>⎋</span> Sign Out</a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div>
+      <h2>Issue Book</h2>
+      <p>Assign a book to a student</p>
+    </div>
+    <a href="{{ url_for('borrowed_books') }}" class="btn btn-ghost">View All Loans →</a>
+  </div>
+
+  <div style="max-width:620px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">New Loan Record</div>
+      </div>
+      <form method="POST" action="{{ url_for('borrow') }}">
+        <div class="form-grid">
+          <!-- Book -->
+          <div class="form-group" style="grid-column:span 2">
+            <label>Select Book *</label>
+            <select class="form-control" name="book_id" required>
+              <option value="">— Choose a book —</option>
+              {% for b in books %}
+              <option value="{{ b.id }}">{{ b.book_name }} — {{ b.author }}</option>
+              {% endfor %}
+            </select>
+            {% if not books %}
+            <small style="color:var(--red);font-size:0.78rem;">No books currently available.</small>
+            {% endif %}
+          </div>
+
+          <!-- Student -->
+          <div class="form-group" style="grid-column:span 2">
+            <label>Select Student *</label>
+            <select class="form-control" name="student_id" required>
+              <option value="">— Choose a student —</option>
+              {% for s in students %}
+              <option value="{{ s.id }}">{{ s.student_name }} — {{ s.department }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Dates -->
+          <div class="form-group">
+            <label>Borrow Date *</label>
+            <input class="form-control" type="date" name="borrow_date"
+                   value="{{ today }}" required/>
+          </div>
+          <div class="form-group">
+            <label>Due Date *</label>
+            <input class="form-control" type="date" name="due_date"
+                   value="{{ default_due }}" required/>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:22px;">
+          <button type="submit" class="btn btn-primary"
+                  {% if not books %}disabled style="opacity:0.5;cursor:not-allowed"{% endif %}>
+            Issue Book ↗
+          </button>
+          <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script>
+  setTimeout(() => {
+    const fc = document.getElementById('flashContainer');
+    if (fc) { fc.style.opacity='0'; fc.style.transition='opacity 0.5s'; setTimeout(()=>fc.remove(),500); }
+  }, 3000);
+</script>
+</body>
+</html>

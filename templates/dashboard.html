@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — Library Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" id="flashContainer">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+      {% if cat == 'success' %}✓{% elif cat == 'info' %}ℹ{% else %}⚠{% endif %}
+      {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Library Management</h1>
+    <span>Admin Panel</span>
+  </div>
+  <nav>
+    <div class="nav-section">Navigation</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link active">
+      <span class="icon">⊞</span> Dashboard
+    </a>
+    <a href="{{ url_for('books') }}" class="nav-link">
+      <span class="icon">📖</span> Books
+    </a>
+    <a href="{{ url_for('students') }}" class="nav-link">
+      <span class="icon">👤</span> Students
+    </a>
+    <div class="nav-section" style="margin-top:12px">Transactions</div>
+    <a href="{{ url_for('borrow') }}" class="nav-link">
+      <span class="icon">↗</span> Issue Book
+    </a>
+    <a href="{{ url_for('borrowed_books') }}" class="nav-link">
+      <span class="icon">📋</span> Borrowed Books
+    </a>
+    <a href="{{ url_for('borrowed_books') }}?filter=overdue" class="nav-link">
+      <span class="icon">⏰</span> Overdue
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}">
+      <span>⎋</span> Sign Out
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="page-header">
+    <div>
+      <h2>Dashboard</h2>
+      <p>Welcome back, {{ session['admin'] }} — here's your library at a glance.</p>
+    </div>
+    <a href="{{ url_for('borrow') }}" class="btn btn-primary">
+      + Issue Book
+    </a>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card gold">
+      <div class="stat-icon">📚</div>
+      <div class="stat-value">{{ total_books }}</div>
+      <div class="stat-label">Total Books</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-icon">👤</div>
+      <div class="stat-value">{{ total_students }}</div>
+      <div class="stat-label">Students</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">↗</div>
+      <div class="stat-value">{{ total_borrowed }}</div>
+      <div class="stat-label">Currently Issued</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">⏰</div>
+      <div class="stat-value">{{ total_overdue }}</div>
+      <div class="stat-label">Overdue</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 300px;gap:22px;">
+
+    <!-- RECENT BORROWS TABLE -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Active Loans</div>
+          <div class="card-subtitle">Books currently issued and not yet returned</div>
+        </div>
+        <a href="{{ url_for('borrowed_books') }}" class="btn btn-ghost btn-sm">View All</a>
+      </div>
+      {% if recent %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Student</th>
+              <th>Due Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent %}
+            <tr {% if r.days_overdue and r.days_overdue > 0 %}class="overdue-row"{% endif %}>
+              <td>{{ r.book_name }}</td>
+              <td class="muted">{{ r.student_name }}</td>
+              <td class="muted">{{ r.due_date }}</td>
+              <td>
+                {% if r.days_overdue and r.days_overdue > 0 %}
+                  <span class="badge badge-red">⏰ {{ r.days_overdue }}d overdue</span>
+                {% else %}
+                  <span class="badge badge-green">Active</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">✓</div>
+        <p>No active loans right now.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- CATEGORY SIDEBAR -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Categories</div>
+      </div>
+      {% if categories %}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for cat in categories %}
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    padding:10px 14px;background:var(--surface2);border-radius:8px;">
+          <span style="font-size:0.88rem;color:var(--text);">{{ cat.category or 'Uncategorized' }}</span>
+          <span style="font-weight:700;color:var(--gold);font-size:0.9rem;">{{ cat.cnt }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:24px 0">
+        <p>No categories yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</main>
+
+<script>
+  // Auto-dismiss flash after 3s
+  setTimeout(() => {
+    const fc = document.getElementById('flashContainer');
+    if (fc) fc.style.opacity = '0', fc.style.transition = 'opacity 0.5s', setTimeout(() => fc.remove(), 500);
+  }, 3000);
+</script>
+</body>
+</html>

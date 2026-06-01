@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Students — Library Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" id="flashContainer">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+      {% if cat == 'success' %}✓{% elif cat == 'info' %}ℹ{% else %}⚠{% endif %} {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Library Management</h1>
+    <span>Admin Panel</span>
+  </div>
+  <nav>
+    <div class="nav-section">Navigation</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link"><span class="icon">⊞</span> Dashboard</a>
+    <a href="{{ url_for('books') }}" class="nav-link"><span class="icon">📖</span> Books</a>
+    <a href="{{ url_for('students') }}" class="nav-link active"><span class="icon">👤</span> Students</a>
+    <div class="nav-section" style="margin-top:12px">Transactions</div>
+    <a href="{{ url_for('borrow') }}" class="nav-link"><span class="icon">↗</span> Issue Book</a>
+    <a href="{{ url_for('borrowed_books') }}" class="nav-link"><span class="icon">📋</span> Borrowed Books</a>
+    <a href="{{ url_for('borrowed_books') }}?filter=overdue" class="nav-link"><span class="icon">⏰</span> Overdue</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}"><span>⎋</span> Sign Out</a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div>
+      <h2>Students</h2>
+      <p>{{ students|length }} student{{ 's' if students|length != 1 }}
+        {% if query %}matching <em>"{{ query }}"</em>{% endif %}</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('addStudentModal')">+ Add Student</button>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="card" style="padding:16px 24px;">
+    <form method="GET" action="{{ url_for('students') }}" style="display:flex;gap:12px;align-items:center;">
+      <div class="search-bar" style="max-width:100%;flex:1">
+        <input type="text" name="q" value="{{ query }}"
+               placeholder="Search by name, email, or department…"/>
+        <button type="submit">Search</button>
+      </div>
+      {% if query %}
+      <a href="{{ url_for('students') }}" class="btn btn-ghost btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">All Students</div>
+    </div>
+    {% if students %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department</th>
+            <th>Total Issued</th>
+            <th>Currently Holding</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td class="muted">{{ s.id }}</td>
+            <td><strong>{{ s.student_name }}</strong></td>
+            <td class="muted">{{ s.email or '—' }}</td>
+            <td class="muted">{{ s.phone or '—' }}</td>
+            <td>
+              <span class="badge badge-blue">{{ s.department or '—' }}</span>
+            </td>
+            <td class="muted">{{ s.total_borrowed or 0 }}</td>
+            <td>
+              {% if s.currently_holding and s.currently_holding > 0 %}
+                <span class="badge badge-gold">{{ s.currently_holding }} book{{ 's' if s.currently_holding != 1 }}</span>
+              {% else %}
+                <span class="badge badge-gray">None</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">👤</div>
+      <p>No students found{% if query %} for "{{ query }}"{% endif %}.</p>
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+<!-- ADD STUDENT MODAL -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Student</span>
+      <button class="modal-close" onclick="closeModal('addStudentModal')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_student') }}">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:span 2">
+          <label>Full Name *</label>
+          <input class="form-control" type="text" name="student_name"
+                 placeholder="Student full name" required/>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input class="form-control" type="email" name="email" placeholder="email@example.com"/>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input class="form-control" type="text" name="phone" placeholder="10-digit number"/>
+        </div>
+        <div class="form-group" style="grid-column:span 2">
+          <label>Department</label>
+          <input class="form-control" type="text" name="department"
+                 placeholder="e.g. Computer Science"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('addStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(m =>
+    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); })
+  );
+  setTimeout(() => {
+    const fc = document.getElementById('flashContainer');
+    if (fc) { fc.style.opacity='0'; fc.style.transition='opacity 0.5s'; setTimeout(()=>fc.remove(),500); }
+  }, 3000);
+</script>
+</body>
+</html>

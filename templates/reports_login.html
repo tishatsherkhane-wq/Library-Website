@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — Library Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-box">
+    <div class="login-brand">
+      <div class="ornament">📚</div>
+      <h1>Library Management</h1>
+      <p>Library Management System</p>
+    </div>
+
+    {% if error %}
+    <div class="error-msg">⚠ {{ error }}</div>
+    {% endif %}
+
+    <form class="login-form" method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label>Username</label>
+        <input class="form-control" type="text" name="username"
+               placeholder="Enter username" required autocomplete="username"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input class="form-control" type="password" name="password"
+               placeholder="Enter password" required autocomplete="current-password"/>
+      </div>
+      <button type="submit" class="login-submit">Sign In →</button>
+    </form>
+
+    <p style="text-align:center;margin-top:20px;font-size:0.78rem;color:var(--text-dim);">
+      Default: admin / admin123
+    </p>
+  </div>
+</div>
+</body>
+</html>

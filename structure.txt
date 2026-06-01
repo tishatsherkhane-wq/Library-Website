@@ -1,0 +1,13 @@
+your-project/
+├── app.py                        ← replace existing
+├── database.sql                  ← replace existing
+├── requirements.txt              ← new
+├── static/
+│   └── style.css                 ← replaces existing
+└── templates/
+    ├── reports_login.html        ← login page
+    ├── dashboard.html            ← main dashboard
+    ├── books.html                ← book list + add + delete
+    ├── search_users.html         ← student list + search
+    ├── issue_return.html         ← issue book form
+    └── edit_book.html            ← borrowed/return records
